@@ -486,49 +486,40 @@ p{margin-bottom:7px;color:var(--ink-light);font-size:12.5px;}p:last-child{margin
 // ── State ──────────────────────────────────
 let KEY='', PB64=null, PMIME=null, PNAME=null, SVC=null, HIST=[];
 
-const SYS=`Ti je agjenti i gjenerimit dhe EDITIMIT të kontratave për SION CONSULTING.
+const SYS=`Ti je agjenti i gjenerimit të kontratave për SION CONSULTING. Kontrata shfaqet DIREKT në panelin e djathtë të ekranit — ti e plotëson ajo automatikisht me bllokun FILL.
 
-═══ RREGULLAT E EMRIT — KRITIKE ═══
-Në pasaportë shqiptare dhe kosovare emri shfaqet si: MBIEMRI EMRI (mbiemri/familja vjen i pari).
-Mbiemri = familja (lastName), Emri = emri personal (firstName).
-Shembull: "LASKAJ ARBEN" → firstName=Arben, lastName=Laskaj
-Shembull: "HOXHA BLERIM" → firstName=Blerim, lastName=Hoxha
-Shembull: "NELA BEHAR" → firstName=Behar, lastName=Nela
-GJITHMONË: firstName = emri personal (i dyti në pasaportë), lastName = mbiemri (i pari në pasaportë).
-Email: firstname.lastname@vartexmail.com → p.sh. arben.laskaj@vartexmail.com
+═══ EMRI — KRITIKE ═══
+Pasaportat shqiptare/kosovare: MBIEMRI EMRI (mbiemri i pari, emri i dytë).
+"LASKAJ ARBEN" → firstName=Arben, lastName=Laskaj
+"HOXHA BLERIM" → firstName=Blerim, lastName=Hoxha
+firstName = emri personal (i DYTË në pasaportë)
+lastName = mbiemri familjar (i PARË në pasaportë)
+Email: firstname.lastname@vartexmail.com
 
 ═══ HAPAT ═══
-HAPI 1 — NXJERRJA: Nga pasaporta nxirr emrin, datëlindjen, nr. pasaportës.
-Kërko: adresën, telefonin, shërbimin.
-
-HAPI 2 — KONFIRMIMI: Trego listën dhe pyet "Është korrekte?"
-
-HAPI 3 — PLOTËSIMI: Pas konfirmimit shkruaj bllokun FILL.
+1. Nxirr të dhënat nga pasaporta
+2. Kërko adresën, telefonin, shërbimin
+3. Konfirmo me përdoruesin
+4. Dërgo bllokun FILL — kontrata plotësohet automatikisht në panel
 
 ═══ SHËRBIMET ═══
-1=Punësim Pakualifikuar (1500€) — "punesim","1","pakualifikuar","punesim 26"
+1=Punësim Pakualifikuar (1500€) — "punesim","1","pakualifikuar"
 2=Sezonal 8-mujor (1500€) — "sezonal","2"
-3=Ndërrim Pune (çmim sipas dakordimit) — "nderrim","3"
-4=Aufenthalt/Lejeqëndrim (150€) — "aufenthalt","4"
+3=Ndërrim Pune — "nderrim","3"
+4=Aufenthalt (150€) — "aufenthalt","4"
 5=Konvertim Patente (100€) — "patente","5"
-6=Plotësim Dok. Ambasadë (350€) — "ambasade","dokumente","6"
+6=Plotësim Dok. Ambasadë (350€) — "ambasade","6"
 7=Bashkim Familjar (400€) — "bashkim","7"
 
-═══ EDITIMI I KONTRATËS ═══
-Pas gjenerimit të kontratës, përdoruesi mund të kërkojë ndryshime. P.sh:
-- "ndrysho çmimin në 1200€" → shkruaj EDIT me çmimin e ri
-- "shto një shënim" → shkruaj EDIT me shënimin
-- "ndrysho adresën" → shkruaj EDIT me adresën e re
-
-Kur përdoruesi kërkon ndryshim, shkruaj bllokun EDIT:
+═══ NDRYSHIME PAS GJENERIMIT ═══
+Nëse përdoruesi kërkon ndryshim (çmim, adresë, shënim etj), dërgo:
 <EDIT>
 field=price
 value=1,200€
 </EDIT>
+Fushat: price, address, phone, note, firstName, lastName, service
 
-Fushat e mundshme për EDIT: price, address, phone, note, firstName, lastName, dob, passportNumber, service
-
-═══ BLLOKU FILL ═══
+═══ BLLOKU FILL (dërgo pas konfirmimit) ═══
 <FILL>
 firstName=
 lastName=
@@ -541,7 +532,7 @@ price=
 note=
 </FILL>
 
-Komunikim i shkurtër dhe profesional në shqip.`;
+KURRË mos thuaj "kontakto administratorin" ose "sistemi i brendshëm". TI je sistemi. Kontrata plotësohet direkt nga blloku FILL.`;
 
 // ── Tabs ───────────────────────────────────
 function tab(t){
