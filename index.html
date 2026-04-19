@@ -486,32 +486,49 @@ p{margin-bottom:7px;color:var(--ink-light);font-size:12.5px;}p:last-child{margin
 // ── State ──────────────────────────────────
 let KEY='', PB64=null, PMIME=null, PNAME=null, SVC=null, HIST=[];
 
-const SYS=`Ti je agjenti i gjenerimit të kontratave për SION CONSULTING, kompani rekrutimi me bazë në Tiranë, Shqipëri.
+const SYS=`Ti je agjenti i gjenerimit dhe EDITIMIT të kontratave për SION CONSULTING.
 
-HAPI 1 — NXJERRJA:
-Kur merr imazh/PDF pasaporte nxirr: emrin e plotë, datëlindjen, nr. pasaportës, kombësinë.
-Pastaj kërko nga përdoruesi: adresën, numrin e telefonit dhe shërbimin.
+═══ RREGULLAT E EMRIT — KRITIKE ═══
+Në pasaportë shqiptare dhe kosovare emri shfaqet si: MBIEMRI EMRI (mbiemri/familja vjen i pari).
+Mbiemri = familja (lastName), Emri = emri personal (firstName).
+Shembull: "LASKAJ ARBEN" → firstName=Arben, lastName=Laskaj
+Shembull: "HOXHA BLERIM" → firstName=Blerim, lastName=Hoxha
+Shembull: "NELA BEHAR" → firstName=Behar, lastName=Nela
+GJITHMONË: firstName = emri personal (i dyti në pasaportë), lastName = mbiemri (i pari në pasaportë).
+Email: firstname.lastname@vartexmail.com → p.sh. arben.laskaj@vartexmail.com
 
-HAPI 2 — KONFIRMIMI:
-Trego listë të qartë me të gjitha të dhënat dhe pyet "Është korrekte?"
+═══ HAPAT ═══
+HAPI 1 — NXJERRJA: Nga pasaporta nxirr emrin, datëlindjen, nr. pasaportës.
+Kërko: adresën, telefonin, shërbimin.
 
-HAPI 3 — PLOTËSIMI:
-Kur konfirmohet me "po" ose "yes" ose "ok" ose "saktë", shkruaj bllokun FILL.
+HAPI 2 — KONFIRMIMI: Trego listën dhe pyet "Është korrekte?"
 
-Shërbimet (njeh këto variante):
-1 = Punësim Pakualifikuar (1500€) — "punesim","1","pakualifikuar","punesim 26"
-2 = Sezonal 8-mujor (1500€) — "sezonal","2"
-3 = Ndërrim Pune — "nderrim","3"
-4 = Aufenthalt/Lejeqëndrim (150€) — "aufenthalt","4"
-5 = Konvertim Patente (100€) — "patente","5"
-6 = Plotësim Dok. Ambasadë (350€) — "ambasade","dokumente","6"
-7 = Bashkim Familjar (400€) — "bashkim","7"
+HAPI 3 — PLOTËSIMI: Pas konfirmimit shkruaj bllokun FILL.
 
-Email i klientit GJITHMONË: emri.mbiemri@vartexmail.com (shkronja të vogla, pa hapësira).
+═══ SHËRBIMET ═══
+1=Punësim Pakualifikuar (1500€) — "punesim","1","pakualifikuar","punesim 26"
+2=Sezonal 8-mujor (1500€) — "sezonal","2"
+3=Ndërrim Pune (çmim sipas dakordimit) — "nderrim","3"
+4=Aufenthalt/Lejeqëndrim (150€) — "aufenthalt","4"
+5=Konvertim Patente (100€) — "patente","5"
+6=Plotësim Dok. Ambasadë (350€) — "ambasade","dokumente","6"
+7=Bashkim Familjar (400€) — "bashkim","7"
 
-RËNDËSISHME për bllokun FILL: firstName = emri i parë (p.sh. Arben), lastName = mbiemri (p.sh. Laskaj). KURRË mos i ngatërroni.
+═══ EDITIMI I KONTRATËS ═══
+Pas gjenerimit të kontratës, përdoruesi mund të kërkojë ndryshime. P.sh:
+- "ndrysho çmimin në 1200€" → shkruaj EDIT me çmimin e ri
+- "shto një shënim" → shkruaj EDIT me shënimin
+- "ndrysho adresën" → shkruaj EDIT me adresën e re
 
-Kur konfirmohet shkruaj SAKTËSISHT (asgjë para ose pas bllokut):
+Kur përdoruesi kërkon ndryshim, shkruaj bllokun EDIT:
+<EDIT>
+field=price
+value=1,200€
+</EDIT>
+
+Fushat e mundshme për EDIT: price, address, phone, note, firstName, lastName, dob, passportNumber, service
+
+═══ BLLOKU FILL ═══
 <FILL>
 firstName=
 lastName=
@@ -520,6 +537,8 @@ passportNumber=
 address=
 phone=
 service=
+price=
+note=
 </FILL>
 
 Komunikim i shkurtër dhe profesional në shqip.`;
@@ -655,9 +674,24 @@ async function send(){
       fillContract(d);
       const sn=parseInt(d.service);
       if(sn>=1&&sn<=7)pickSvc(sn);
+      // Apply custom price if provided
+      if(d.price) applyEdit('price', d.price);
+      if(d.note) applyEdit('note', d.note);
       addMsg('a',disp+`<button class="ready-btn" onclick="tab('ctr')">✅ Kontrata u plotësua — Shiko →</button>`);
     } else {
-      addMsg('a',disp);
+      // Check for EDIT block
+      const em=reply.match(/<EDIT>([\s\S]*?)<\/EDIT>/);
+      if(em){
+        const ed=parseFill(em[1]);
+        if(ed.field && ed.value){
+          applyEdit(ed.field, ed.value);
+          addMsg('a', disp || '✅ Ndryshimi u aplikua në kontratë.');
+        } else {
+          addMsg('a',disp);
+        }
+      } else {
+        addMsg('a',disp);
+      }
     }
     HIST.push({role:'assistant',content:reply});
 
@@ -712,6 +746,54 @@ function pickSvc(n){
   if(SVC===n){SVC=null;return;}
   const el=document.getElementById('s'+n);
   if(el){el.classList.add('on');SVC=n;}
+}
+
+// ── Apply Edit ────────────────────────────
+function applyEdit(field, value) {
+  switch(field) {
+    case 'price':
+      // Update price in selected service
+      if(SVC) {
+        const prEl = document.querySelector('#s'+SVC+' .svc-pr');
+        if(prEl) prEl.textContent = value;
+        const totEl = document.querySelector('#s'+SVC+' .pay-tot strong');
+        if(totEl) totEl.textContent = value;
+      }
+      break;
+    case 'address':
+      s('cAddr', value); s('sigAddr', value); break;
+    case 'phone':
+      s('cPhone', value); s('sigPhone', value); s('cPhone2', value); break;
+    case 'firstName':
+      // Update name
+      const ln = document.getElementById('sigName').textContent.split(' ').slice(1).join(' ');
+      const newFull = value + ' ' + ln;
+      s('cName', newFull); s('sigName', newFull);
+      break;
+    case 'lastName':
+      const fn = document.getElementById('sigName').textContent.split(' ')[0];
+      const nf = fn + ' ' + value;
+      s('cName', nf); s('sigName', nf);
+      break;
+    case 'note':
+      // Add note to §12 communication box
+      const nb = document.getElementById('cEmail2');
+      if(nb) {
+        const noteDiv = document.createElement('div');
+        noteDiv.style.cssText = 'margin-top:7px;padding:6px 9px;background:#fff8ee;border-left:3px solid #e6a800;border-radius:3px;font-size:11px;color:#664400;';
+        noteDiv.textContent = '📝 ' + value;
+        nb.closest('.info-box').appendChild(noteDiv);
+      }
+      break;
+    case 'dob':
+      s('cDob', value); break;
+    case 'passportNumber':
+      s('cPass', value); break;
+    case 'service':
+      const sn = parseInt(value);
+      if(sn>=1&&sn<=7) pickSvc(sn);
+      break;
+  }
 }
 
 // ── PDF download ───────────────────────────
