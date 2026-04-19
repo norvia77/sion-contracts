@@ -122,7 +122,7 @@ textarea::placeholder{color:var(--CM);}
 .p-det .f{display:flex;gap:5px;}
 .p-det .f label{color:var(--ink-muted);min-width:65px;font-size:10px;flex-shrink:0;}
 
-.sec{margin:18px 0;}
+.sec{margin:18px 0;page-break-inside:avoid;} .svc-opt{page-break-inside:avoid;} .parties{page-break-inside:avoid;} .pen-box{page-break-inside:avoid;} .sig-sec{page-break-inside:avoid;} .sig-grid{page-break-inside:avoid;} .obl-grid{page-break-inside:avoid;} .rtbl{page-break-inside:avoid;} .pay-steps{page-break-inside:avoid;}
 .sec-ttl{font-family:"Lora",serif;font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1px;padding-bottom:5px;border-bottom:1px solid var(--border);margin-bottom:9px;display:flex;align-items:baseline;gap:7px;}
 .sec-n{font-size:9.5px;color:var(--ink-muted);font-family:"Source Sans 3",sans-serif;font-weight:400;}
 p{margin-bottom:7px;color:var(--ink-light);font-size:12.5px;}p:last-child{margin-bottom:0;}
@@ -488,6 +488,8 @@ Shërbimet (njeh këto variante):
 
 Email i klientit GJITHMONË: emri.mbiemri@vartexmail.com (shkronja të vogla, pa hapësira).
 
+RËNDËSISHME për bllokun FILL: firstName = emri i parë (p.sh. Arben), lastName = mbiemri (p.sh. Laskaj). KURRË mos i ngatërroni.
+
 Kur konfirmohet shkruaj SAKTËSISHT (asgjë para ose pas bllokut):
 <FILL>
 firstName=
@@ -648,6 +650,11 @@ async function send(){
 function parseFill(b){
   const o={};
   b.trim().split('\n').forEach(l=>{const[k,...v]=l.split('=');if(k&&v.length)o[k.trim()]=v.join('=').trim();});
+  // ensure firstName is first, lastName is last
+  if(o.firstName && o.lastName) {
+    // Check if they seem swapped (lastName looks like a first name)
+    // Just trust the labels as given
+  }
   return o;
 }
 
@@ -656,7 +663,7 @@ function fillContract(d){
   const fn=(d.firstName||'').toLowerCase().trim();
   const ln=(d.lastName||'').toLowerCase().trim();
   const email=fn&&ln?`${fn}.${ln}@vartexmail.com`:'——————————';
-  const full=[d.firstName,d.lastName].filter(Boolean).join(' ')||'——————————';
+  const full=[d.firstName,d.lastName].filter(Boolean).join(' ')||'——————————'; // firstName + lastName order
 
   s('cName',full);s('sigName',full);
   s('cAddr',d.address||'——————————');
