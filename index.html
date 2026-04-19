@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0c0c0e">
+<title>Sion Consulting – Kontrata</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=DM+Mono:wght@400;500&family=Source+Sans+3:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:#1a1a2e; --ink-light:#444460; --ink-muted:#7a7a9a;
+  --accent:#003399; --accent-light:#e8eeff; --border:#d0d0e8;
+  --bg:#f5f5f8; --white:#fff;
+  --ok-bg:#f0faf4; --ok-b:#a8dfc0;
+  --warn-bg:#fff8ee; --warn-b:#f5cc80;
+  --err-bg:#fff0f0; --err-b:#f5b0b0;
+  --C:#0c0c0e; --CS:#141418; --CS2:#1c1c22;
+  --CB:#2a2a35; --CA:#c8f046; --CT:#e8e8f0; --CM:#6b6b80;
+  --TAB:56px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;font-family:"Source Sans 3",sans-serif;font-size:14px;line-height:1.7;color:var(--ink);-webkit-font-smoothing:antialiased;}
+
+/* TAB BAR */
+.tabs{position:fixed;bottom:0;left:0;right:0;height:var(--TAB);background:var(--CS);border-top:1px solid var(--CB);display:flex;z-index:300;}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:none;background:transparent;color:var(--CM);font-family:"DM Mono",monospace;font-size:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .15s;}
+.tab.on{color:var(--CA);}
+.tab-icon{font-size:22px;line-height:1;}
+
+/* SCREENS */
+.scr{position:fixed;top:0;left:0;right:0;bottom:var(--TAB);display:none;flex-direction:column;overflow:hidden;}
+.scr.on{display:flex;}
+
+/* ── CHAT ── */
+#chatScr{background:var(--C);}
+
+.chat-top{background:var(--CS);border-bottom:1px solid var(--CB);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-mark{width:34px;height:34px;background:var(--CA);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#000;font-size:12px;font-family:"DM Mono",monospace;}
+.logo-name{font-family:"DM Mono",monospace;font-size:13px;color:var(--CT);line-height:1.2;}
+.logo-sub{font-size:9px;color:var(--CM);letter-spacing:1px;text-transform:uppercase;}
+.dot{width:7px;height:7px;background:var(--CA);border-radius:50%;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:11px;scroll-behavior:smooth;}
+.msgs::-webkit-scrollbar{width:3px;}
+.msgs::-webkit-scrollbar-thumb{background:var(--CB);}
+
+.msg{display:flex;gap:8px;animation:up .2s ease;}
+@keyframes up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.msg.u{flex-direction:row-reverse;align-self:flex-end;max-width:90%;}
+.msg.a{align-self:flex-start;max-width:95%;}
+.av{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-family:"DM Mono",monospace;flex-shrink:0;margin-top:2px;}
+.msg.a .av{background:var(--CA);color:#000;font-weight:700;}
+.msg.u .av{background:var(--CS2);color:var(--CM);border:1px solid var(--CB);}
+.bbl{background:var(--CS);border:1px solid var(--CB);border-radius:10px;padding:10px 13px;font-size:13px;line-height:1.65;color:var(--CT);}
+.msg.u .bbl{background:var(--CS2);border-color:#353545;}
+.bbl b{color:var(--CA);font-weight:500;}
+
+.pthumb{display:flex;align-items:center;gap:8px;background:var(--C);border:1px solid var(--CB);border-radius:7px;padding:8px 10px;margin-top:7px;}
+.pthumb img{width:40px;height:40px;border-radius:4px;object-fit:cover;}
+.pthumb-info{font-size:11px;color:var(--CM);}
+.pthumb-info span{color:var(--CT);display:block;font-size:12px;}
+
+.typing{display:flex;gap:4px;align-items:center;padding:2px 0;}
+.typing span{width:5px;height:5px;background:var(--CM);border-radius:50%;animation:blink 1.2s infinite;}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+
+.ready-btn{display:block;width:100%;margin-top:9px;background:var(--CA);color:#000;border:none;border-radius:7px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:"DM Mono",monospace;-webkit-tap-highlight-color:transparent;}
+
+/* Input */
+.inp-area{padding:10px 12px 12px;border-top:1px solid var(--CB);background:var(--CS);flex-shrink:0;}
+
+.key-bar{background:rgba(200,240,70,.05);border:1px solid rgba(200,240,70,.2);border-radius:7px;padding:8px 10px;margin-bottom:8px;display:flex;align-items:center;gap:7px;font-size:11px;color:var(--CM);font-family:"DM Mono",monospace;}
+.key-bar input{flex:1;min-width:0;background:var(--C);border:1px solid var(--CB);border-radius:4px;padding:5px 8px;font-size:11px;font-family:"DM Mono",monospace;color:var(--CT);outline:none;}
+.key-bar input:focus{border-color:var(--CA);}
+.key-ok{background:var(--CA);color:#000;border:none;border-radius:4px;padding:5px 10px;font-size:11px;font-family:"DM Mono",monospace;cursor:pointer;font-weight:700;white-space:nowrap;}
+
+.up-zone{border:1.5px dashed var(--CB);border-radius:8px;padding:9px 12px;display:flex;align-items:center;gap:9px;cursor:pointer;transition:border-color .2s,background .2s;margin-bottom:8px;position:relative;overflow:hidden;}
+.up-zone:active,.up-zone.drag{border-color:var(--CA);background:rgba(200,240,70,.03);}
+.up-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px;}
+.up-icon{width:32px;height:32px;background:var(--CS2);border:1px solid var(--CB);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.up-txt{font-size:11.5px;font-family:"DM Mono",monospace;}
+.up-txt b{color:var(--CT);display:block;}
+.up-txt em{color:var(--CM);font-style:normal;font-size:10.5px;}
+.up-thumb{width:34px;height:34px;border-radius:5px;object-fit:cover;flex-shrink:0;border:1px solid var(--CB);}
+
+.inp-row{display:flex;gap:8px;align-items:flex-end;}
+textarea{flex:1;background:var(--CS2);border:1px solid var(--CB);border-radius:8px;padding:10px 12px;color:var(--CT);font-family:"DM Mono",monospace;font-size:13px;resize:none;min-height:42px;max-height:90px;line-height:1.5;outline:none;transition:border-color .2s;-webkit-appearance:none;}
+textarea:focus{border-color:var(--CA);}
+textarea::placeholder{color:var(--CM);}
+.send{width:42px;height:42px;background:var(--CA);border:none;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;-webkit-tap-highlight-color:transparent;}
+.send:active{opacity:.8;}
+.send:disabled{opacity:.3;cursor:not-allowed;}
+
+/* ── CONTRACT SCREEN ── */
+#ctrScr{background:var(--bg);}
+.ctr-top{background:var(--accent);color:#fff;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.ctr-top span{font-size:13px;font-weight:600;}
+.ctr-top button{background:#fff;color:var(--accent);border:none;border-radius:5px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer;font-family:"Source Sans 3",sans-serif;white-space:nowrap;-webkit-tap-highlight-color:transparent;}
+.ctr-scroll{flex:1;overflow-y:auto;padding:14px 10px 20px;}
+
+/* CONTRACT PAGE */
+.page{background:var(--white);border:1px solid var(--border);border-radius:5px;padding:22px 18px;box-shadow:0 2px 20px rgba(0,0,51,.06);}
+
+.doc-hdr{text-align:center;margin-bottom:22px;padding-bottom:18px;border-bottom:2px solid var(--accent);}
+.co-name{font-family:"Lora",serif;font-size:18px;font-weight:700;color:var(--accent);letter-spacing:2px;text-transform:uppercase;margin-bottom:3px;}
+.doc-ttl{font-family:"Lora",serif;font-size:13px;font-style:italic;color:var(--ink-light);margin-bottom:13px;}
+.doc-meta{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--ink-muted);align-items:center;}
+.doc-meta span strong{color:var(--ink);}
+
+.parties{display:flex;flex-direction:column;gap:9px;margin:13px 0;}
+.party{background:var(--accent-light);border:1px solid var(--border);border-top:3px solid var(--accent);border-radius:4px;padding:11px 13px;}
+.party.cli{background:#f8f8ff;border-top-color:#5577cc;}
+.p-lbl{font-size:8.5px;text-transform:uppercase;letter-spacing:1.5px;color:var(--ink-muted);margin-bottom:5px;font-weight:600;}
+.p-name{font-family:"Lora",serif;font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:5px;}
+.p-det{font-size:11px;color:var(--ink-light);line-height:1.9;}
+.p-det .f{display:flex;gap:5px;}
+.p-det .f label{color:var(--ink-muted);min-width:65px;font-size:10px;flex-shrink:0;}
+
+.sec{margin:18px 0;}
+.sec-ttl{font-family:"Lora",serif;font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1px;padding-bottom:5px;border-bottom:1px solid var(--border);margin-bottom:9px;display:flex;align-items:baseline;gap:7px;}
+.sec-n{font-size:9.5px;color:var(--ink-muted);font-family:"Source Sans 3",sans-serif;font-weight:400;}
+p{margin-bottom:7px;color:var(--ink-light);font-size:12.5px;}p:last-child{margin-bottom:0;}
+
+/* Services */
+.svc-opt{border:1.5px solid var(--border);border-radius:5px;margin-bottom:6px;overflow:hidden;}
+.svc-opt.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,51,153,.07);}
+.svc-hdr{display:flex;align-items:center;gap:8px;padding:9px 11px;cursor:pointer;background:#fafaff;-webkit-tap-highlight-color:transparent;}
+.svc-opt.on .svc-hdr{background:var(--accent-light);}
+.svc-chk{width:15px;height:15px;border:2px solid var(--border);border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:8px;color:transparent;transition:all .2s;}
+.svc-opt.on .svc-chk{background:var(--accent);border-color:var(--accent);color:#fff;}
+.svc-ttl{font-weight:600;font-size:12px;color:var(--ink);flex:1;line-height:1.3;}
+.svc-pr{font-family:"Lora",serif;font-size:13px;font-weight:700;color:var(--accent);white-space:nowrap;}
+.svc-body{display:none;padding:9px 11px 11px;border-top:1px solid var(--border);background:#fff;}
+.svc-opt.on .svc-body{display:block;}
+.svc-items{list-style:none;display:flex;flex-direction:column;gap:4px;margin-bottom:7px;}
+.svc-items li{font-size:11.5px;color:var(--ink-light);display:flex;align-items:flex-start;gap:5px;line-height:1.5;}
+.svc-items li::before{content:"✓";color:#2a9d60;font-weight:700;flex-shrink:0;margin-top:1px;}
+.svc-note{background:var(--warn-bg);border:1px solid var(--warn-b);border-left:4px solid #e6a800;border-radius:4px;padding:7px 10px;font-size:11px;color:#664400;margin-top:7px;line-height:1.6;}
+.pay-steps{display:flex;border:1px solid var(--border);border-radius:4px;overflow:hidden;margin:9px 0;}
+.pay-s{flex:1;text-align:center;padding:9px 5px;border-right:1px solid var(--border);background:#fff;}
+.pay-s:last-child{border-right:none;}
+.pay-sl{font-size:8px;text-transform:uppercase;letter-spacing:1px;color:var(--ink-muted);margin-bottom:3px;}
+.pay-sw{font-size:9.5px;color:var(--ink-light);margin-bottom:5px;line-height:1.3;min-height:22px;}
+.pay-sa{font-family:"Lora",serif;font-size:15px;font-weight:700;color:var(--accent);}
+.pay-sa span{font-size:9px;font-family:"Source Sans 3",sans-serif;font-weight:400;color:var(--ink-muted);}
+.pay-tot{background:var(--accent-light);border:1px solid var(--border);border-radius:4px;padding:8px 13px;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--ink-light);}
+.pay-tot strong{font-family:"Lora",serif;font-size:15px;color:var(--accent);}
+
+.rtbl{width:100%;border-collapse:collapse;font-size:11px;margin:9px 0;}
+.rtbl th{background:var(--accent);color:#fff;padding:7px 9px;text-align:left;font-weight:500;font-size:9.5px;text-transform:uppercase;letter-spacing:.7px;}
+.rtbl td{padding:7px 9px;border-bottom:1px solid var(--border);vertical-align:middle;color:var(--ink-light);line-height:1.4;}
+.rtbl tr:last-child td{border-bottom:none;}
+.rtbl tr:nth-child(even) td{background:#fafafa;}
+.bdg{display:inline-block;padding:2px 6px;border-radius:10px;font-size:9.5px;font-weight:600;white-space:nowrap;}
+.bg{background:var(--ok-bg);color:#1a6b40;border:1px solid var(--ok-b);}
+.by{background:var(--warn-bg);color:#996600;border:1px solid var(--warn-b);}
+.br{background:var(--err-bg);color:#c03030;border:1px solid var(--err-b);}
+
+.pen-box{background:#fff0f0;border:2px solid #d93030;border-radius:5px;padding:12px 14px;margin:9px 0;}
+.pen-ttl{font-family:"Lora",serif;font-size:12.5px;font-weight:700;color:#c03030;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.pen-list{list-style:none;display:flex;flex-direction:column;gap:5px;}
+.pen-list li{display:flex;align-items:flex-start;gap:7px;font-size:11.5px;color:#5a1010;line-height:1.5;}
+.pen-list li::before{content:"✗";color:#d93030;font-weight:700;flex-shrink:0;margin-top:2px;font-size:11px;}
+.pen-res{margin-top:10px;padding:9px 12px;background:#d93030;border-radius:4px;font-size:11.5px;color:#fff;font-weight:600;text-align:center;}
+
+.obl-grid{display:flex;flex-direction:column;gap:9px;margin:9px 0;}
+.obl-box{border:1px solid var(--border);border-radius:4px;overflow:hidden;}
+.obl-hdr{background:var(--accent);color:#fff;padding:7px 11px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;}
+.obl-hdr.c{background:#5577cc;}
+.obl-items{list-style:none;padding:9px 11px;display:flex;flex-direction:column;gap:5px;}
+.obl-items li{font-size:11.5px;color:var(--ink-light);display:flex;gap:5px;align-items:flex-start;line-height:1.5;}
+.obl-items li::before{content:"→";color:var(--accent);flex-shrink:0;font-size:10px;margin-top:2px;}
+
+.info-box{background:var(--accent-light);border:1px solid #bbccee;border-left:4px solid var(--accent);border-radius:4px;padding:9px 12px;font-size:11.5px;color:#223366;margin:9px 0;line-height:1.7;}
+.warn-box{background:var(--warn-bg);border:1px solid var(--warn-b);border-left:4px solid #e6a800;border-radius:4px;padding:9px 12px;font-size:11.5px;color:#664400;margin:9px 0;line-height:1.6;}
+
+.conf-row{display:flex;align-items:flex-start;gap:7px;margin:7px 0;font-size:11.5px;color:var(--ink-light);line-height:1.6;}
+.conf-row input{width:14px;height:14px;margin-top:3px;flex-shrink:0;accent-color:var(--accent);}
+
+.sig-sec{margin-top:24px;padding-top:16px;border-top:1px solid var(--border);}
+.sig-grid{display:flex;flex-direction:column;gap:24px;margin-top:12px;}
+.sig-lbl{font-size:8.5px;text-transform:uppercase;letter-spacing:1.5px;color:var(--ink-muted);margin-bottom:2px;}
+.sig-name{font-family:"Lora",serif;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:7px;}
+.sig-det{font-size:10.5px;color:var(--ink-light);line-height:1.9;margin-bottom:4px;}
+.sig-img-wrap{margin:8px 0 3px;height:68px;display:flex;align-items:center;}
+.sig-img{max-height:68px;max-width:170px;object-fit:contain;mix-blend-mode:multiply;}
+.sig-spacer{height:68px;margin:8px 0 3px;}
+.sig-line{border-top:1px solid var(--ink);padding-top:4px;font-size:9.5px;color:var(--ink-muted);}
+
+.doc-ftr{text-align:center;margin-top:24px;padding-top:14px;border-top:1px solid var(--border);font-size:9.5px;color:var(--ink-muted);line-height:1.9;}
+
+@media print{
+  .tabs,.chat-top,.ctr-top{display:none!important;}
+  body,html{height:auto;overflow:visible;}
+  .scr{position:static;display:block!important;height:auto;overflow:visible;}
+  #chatScr{display:none!important;}
+  #ctrScr{display:block!important;}
+  .ctr-scroll{overflow:visible;height:auto;}
+  .page{box-shadow:none;border:none;border-radius:0;padding:0;}
+  .svc-opt:not(.on){display:none;}
+  .svc-opt.on .svc-body{display:block!important;}
+  .conf-row input{display:none;}
+  @page{margin:10mm;size:A4;}
+}
+</style>
+</head>
+<body>
+
+<!-- CHAT -->
+<div class="scr on" id="chatScr">
+  <div class="chat-top">
+    <div class="logo">
+      <div class="logo-mark">SC</div>
+      <div>
+        <div class="logo-name">Sion Consulting</div>
+        <div class="logo-sub">Gjenerator Kontratash</div>
+      </div>
+    </div>
+    <div class="dot"></div>
+  </div>
+
+  <div class="msgs" id="msgs">
+    <div class="msg a"><div class="av">SC</div><div class="bbl">
+      <b>Mirësevini!</b> Jam agjenti juaj për kontrata.<br><br>
+      🪪 <b>Ngarkoni pasaportën</b> — nxjerr të dhënat automatikisht<br>
+      ✍️ <b>Shkruani:</b> adresën, telefonin, shërbimin<br><br>
+      Unë plotësoj gjithçka tjetër automatikisht.
+    </div></div>
+  </div>
+
+  <div class="inp-area">
+    <div class="key-bar" id="keyBar">
+      <span>🔑</span>
+      <input type="password" id="keyInp" placeholder="Anthropic API key (sk-ant-...)"/>
+      <button class="key-ok" onclick="saveKey()">Ruaj</button>
+    </div>
+    <div class="up-zone" id="upZone">
+      <input type="file" accept="image/*,.pdf" onchange="onFile(event)"/>
+      <div class="up-icon" id="upIcon">🪪</div>
+      <div class="up-txt" id="upTxt">
+        <b>Ngarkoni Pasaportën / ID</b>
+        <em>JPG, PNG ose PDF — të dhënat nxirren automatikisht</em>
+      </div>
+    </div>
+    <div class="inp-row">
+      <textarea id="inp" placeholder="Adresë, telefon, shërbim (1-7)..." rows="1"
+        onkeydown="onKey(event)" oninput="resize(this)"></textarea>
+      <button class="send" id="sendBtn" onclick="send()">↑</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONTRACT -->
+<div class="scr" id="ctrScr">
+  <div class="ctr-top">
+    <span>📄 Marrëveshje Shërbimi</span>
+    <button id="pdfBtn" onclick="dlPDF()">⬇ Shkarko PDF</button>
+  </div>
+  <div class="ctr-scroll">
+  <div class="page" id="contractPage">
+
+    <div class="doc-hdr">
+      <div class="co-name">SION CONSULTING</div>
+      <div class="doc-ttl">Marrëveshje Shërbimi për Punësim Jashtë Vendit</div>
+      <div class="doc-meta">
+        <span>Nr. NIPT: <strong>M32405002D</strong></span>
+        <span>Data: <strong id="cDate">—</strong></span>
+        <span>Fillon: <strong id="cStart">—</strong></span>
+        <span>Mbaron: <strong id="cEnd">—</strong></span>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-ttl"><span class="sec-n">§1</span> Palët e Marrëveshjes</div>
+      <div class="parties">
+        <div class="party">
+          <div class="p-lbl">Ofruesi i Shërbimit</div>
+          <div class="p-name">SION CONSULTING</div>
+          <div class="p-det">
+            <div class="f"><label>Nr. NIPT:</label>M32405002D</div>
+            <div class="f"><label>Adresa:</label>Rruga Jordan Misja Nr.11, Kati 10, Shkalla C, Tiranë</div>
+            <div class="f"><label>Përfaqësuesi:</label>Behar Nela</div>
+            <div class="f"><label>Tel:</label>+4917672664625</div>
+            <div class="f"><label>Email:</label>info@sionconsulting.de</div>
+          </div>
+        </div>
+        <div class="party cli">
+          <div class="p-lbl">Klienti</div>
+          <div class="p-name" id="cName">——————————</div>
+          <div class="p-det">
+            <div class="f"><label>Adresa:</label><span id="cAddr">——————————</span></div>
+            <div class="f"><label>Tel:</label><span id="cPhone">——————————</span></div>
+            <div class="f"><label>Email:</label><span id="cEmail">——————————</span></div>
+            <div class="f"><label>Datëlindja:</label><span id="cDob">——————————</span></div>
+            <div class="f"><label>Pasaporta:</label><span id="cPass">——————————</span></div>
+          </div>
+        </div>
+      </div>
+      <p>Të dyja palët bien dakord mbi kushtet e mëposhtme, të cilat hyjnë në fuqi nga data e nënshkrimit.</p>
+    </div>
+
+    <div class="sec">
+      <div class="sec-ttl"><span class="sec-n">§2</span> Shërbimi i Kontraktuar</div>
+
+      <div class="svc-opt" id="s1" onclick="pickSvc(1)">
+        <div class="svc-hdr"><div class="svc-chk">✓</div><div class="svc-ttl">Shërbimi 1 — Punësim si Punonjës i Pakualifikuar</div><div class="svc-pr">1,500€</div></div>
+        <div class="svc-body">
+          <ul class="svc-items"><li>Gjetja e kontratës së punës me punëdhënës gjerman</li><li>Aplikimi për miratim paraprak (Vorabzustimmung)</li><li>Plotësimi i dokumentacionit për vizë</li><li>Asistencë me Ambasadën Gjermane</li><li>Gjetja e banesës/dhomës nëse nevojitet</li><li>Asistencë për llogarinë bankare</li><li>Aplikim për kartë shëndetësore (Krankenkasse)</li></ul>
+          <div class="pay-steps"><div class="pay-s"><div class="pay-sl">Hapi 1</div><div class="pay-sw">Nënshkrim</div><div class="pay-sa">250<span>€</span></div></div><div class="pay-s"><div class="pay-sl">Hapi 2</div><div class="pay-sw">Pas Vorabzustimmung</div><div class="pay-sa">500<span>€</span></div></div><div class="pay-s"><div class="pay-sl">Hapi 3</div><div class="pay-sw">Pas vizës</div><div class="pay-sa">750<span>€</span></div></div></div>
+          <div class="pay-tot"><span>Totali</span><strong>1,500€</strong></div>
+        </div>
+      </div>
+
+      <div class="svc-opt" id="s2" onclick="pickSvc(2)">
+        <div class="svc-hdr"><div class="svc-chk">✓</div><div class="svc-ttl">Shërbimi 2 — Punësim Sezonal (8 muaj)</div><div class="svc-pr">1,500€</div></div>
+        <div class="svc-body">
+          <ul class="svc-items"><li>Gjetja e kontratës sezonale</li><li>Vorabzustimmung</li><li>Dokumentacion vizë</li><li>Asistencë Ambasadë</li><li>Banesë/dhomë nëse nevojitet</li><li>Llogari bankare &amp; kartë shëndetësore</li></ul>
+          <div class="svc-note"><b>⚠️</b> Tërheqja = pa rimbursim. Aplikimi sipas rregullores "26" niset pas fillimit të punës. Nëse dështon për faj të SION CONSULTING → rimbursohen 750€.</div>
+          <div class="pay-steps" style="margin-top:8px"><div class="pay-s"><div class="pay-sl">Hapi 1</div><div class="pay-sw">Nënshkrim</div><div class="pay-sa">250<span>€</span></div></div><div class="pay-s"><div class="pay-sl">Hapi 2</div><div class="pay-sw">Pas Vorabzustimmung</div><div class="pay-sa">500<span>€</span></div></div><div class="pay-s"><div class="pay-sl">Hapi 3</div><div class="pay-sw">Pas vizës</div><div class="pay-sa">750<span>€</span></div></div></div>
+          <div class="pay-tot"><span>Totali</span><strong>1,500€</strong></div>
+        </div>
+      </div>
+
+      <div class="svc-opt" id="s3" onclick="pickSvc(3)">
+        <div class="svc-hdr"><div class="svc-chk">✓</div><div class="svc-ttl">Shërbimi 3 — Ndërrim Pune</div><div class="svc-pr">Sipas profilit</div></div>
+        <div class="svc-body">
+          <ul class="svc-items"><li>Kontratë e re pune me punëdhënës gjerman</li><li>Banesë/dhomë nëse nevojitet</li><li>Anmeldung nëse kërkohet</li></ul>
+          <div class="pay-tot" style="margin-top:8px"><span>Tarifa e dakorduar</span><strong>___€</strong></div>
+        </div>
+      </div>
+
+      <div class="svc-opt" id="s4" onclick="pickSvc(4)">
+        <div class="svc-hdr"><div class="svc-chk">✓</div><div class="svc-ttl">Shërbimi 4 — Lejeqëndrim (Aufenthalt)</div><div class="svc-pr">150€</div></div>
+        <div class="svc-body">
+          <ul class="svc-items"><li>Plotësimi i dokumentacionit për lejeqëndrim</li><li>Asistencë administrative</li></ul>
+          <div class="pay-tot" style="margin-top:8px"><span>Totali</span><strong>150€</strong></div>
+        </div>
+      </div>
+
+      <div class="svc-opt" id="s5" onclick="pickSvc(5)">
+        <div class="svc-hdr"><div class="svc-chk">✓</div><div class="svc-ttl">Shërbimi 5 — Konvertim Patente</div><div class="svc-pr">100€</div></div>
+        <div class="svc-body">
+          <ul class="svc-items"><li>Konvertim patente shqiptare/europiane</li><li>Plotësimi i dokumentacionit</li></ul>
+          <div class="pay-tot" style="margin-top:8px"><span>Totali</span><strong>100€</strong></div>
+        </div>
+      </div>
+
+      <div class="svc-opt" id="s6" onclick="pickSvc(6)">
+        <div class="svc-hdr"><div class="svc-chk">✓</div><div class="svc-ttl">Shërbimi 6 — Plotësim Dokumentash Ambasadë</div><div class="svc-pr">350€</div></div>
+        <div class="svc-body">
+          <ul class="svc-items"><li>Plotësim i plotë dokumentacioni për Ambasadën Gjermane</li><li>Verifikim formularësh</li></ul>
+          <div class="svc-note"><b>⚠️</b> Vetëm plotësim dokumentesh. SION CONSULTING nuk mban përgjegjësi për vendimin e vizës.</div>
+          <div class="pay-tot" style="margin-top:8px"><span>Totali</span><strong>350€</strong></div>
+        </div>
+      </div>
+
+      <div class="svc-opt" id="s7" onclick="pickSvc(7)">
+        <div class="svc-hdr"><div class="svc-chk">✓</div><div class="svc-ttl">Shërbimi 7 — Bashkim Familjar</div><div class="svc-pr">400€</div></div>
+        <div class="svc-body">
+          <ul class="svc-items"><li>Procedurat e bashkimit familjar në Gjermani</li><li>Plotësimi i dokumentacionit</li><li>Koordinim me institucionet</li></ul>
+          <div class="pay-tot" style="margin-top:8px"><span>Totali</span><strong>400€</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-ttl"><span class="sec-n">§3</span> Detyrimet e Palëve</div>
+      <div class="obl-grid">
+        <div class="obl-box"><div class="obl-hdr">SION CONSULTING merr përsipër:</div><ul class="obl-items"><li>Të kryejë shërbimet me profesionalizëm</li><li>Të informojë me shkrim për çdo hap</li><li>Të japë informacion Hën–Pre, 08:00–17:00</li><li>Të ruajë konfidencialitetin e të dhënave</li></ul></div>
+        <div class="obl-box"><div class="obl-hdr c">Klienti merr përsipër:</div><ul class="obl-items"><li>Të dorëzojë dokumentacionin në kohë</li><li>Të kryejë pagesat sipas afateve</li><li>Të japë informacione të sakta</li><li>Të njoftojë menjëherë për çdo ndryshim</li></ul></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-ttl"><span class="sec-n">§4</span> Politika e Rimbursimit</div>
+      <table class="rtbl">
+        <thead><tr><th>Situata</th><th>Faji</th><th>Rimbursohet</th></tr></thead>
+        <tbody>
+          <tr><td>Dështim shërbimi nga SION CONSULTING</td><td>SION CONSULTING</td><td><span class="bdg bg">100% / 10 ditë</span></td></tr>
+          <tr><td>Klienti tërhiqet para aplikimit</td><td>Klienti</td><td><span class="bdg by">50% e shumës</span></td></tr>
+          <tr><td>Klienti tërhiqet pas aplikimit</td><td>Klienti</td><td><span class="bdg br">Nuk kthehet</span></td></tr>
+          <tr><td>Deklarim i rremë (§5)</td><td>Klienti</td><td><span class="bdg br">50% mbahet</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sec">
+      <div class="sec-ttl"><span class="sec-n">§5</span> Deklarimi i Rremë — Klauzolë e Detyrueshme</div>
+      <div class="pen-box">
+        <div class="pen-ttl">⚠️ SION CONSULTING mban 50% në rastet:</div>
+        <ul class="pen-list">
+          <li>Qëndrim mbi <b>3 muaj pa leje në zonën Schengen</b> — i padeklaruar.</li>
+          <li><b>Aplikim për azil (Asyl)</b> aktiv ose i mëparshëm — i padeklaruar.</li>
+          <li><b>Probleme ligjore / gjoba / çështje penale</b> me autoritetet gjermane — të padeklaruara.</li>
+          <li><b>Informacione të rreme ose të pasakta</b> gjatë procesit të aplikimit.</li>
+          <li>Fshehje e çdo fakti tjetër që ndikon negativisht në rezultat.</li>
+        </ul>
+        <div class="pen-res">NË TË GJITHA KËTO RASTE: mbahen 50% — pavarësisht rezultatit.</div>
+      </div>
+      <div style="margin-top:9px;padding:10px 12px;border:1.5px solid var(--border);border-radius:5px;background:#fafaff;">
+        <div style="font-size:10px;font-weight:600;color:var(--ink);margin-bottom:7px;text-transform:uppercase;letter-spacing:.5px;">Deklaratë e klientit:</div>
+        <div class="conf-row"><input type="checkbox" id="c1"><label for="c1">Nuk kam qëndruar mbi 3 muaj pa leje në zonën Schengen.</label></div>
+        <div class="conf-row"><input type="checkbox" id="c2"><label for="c2">Nuk kam aplikim azili aktiv ose të mëparshëm.</label></div>
+        <div class="conf-row"><input type="checkbox" id="c3"><label for="c3">Nuk kam probleme ligjore me autoritetet gjermane.</label></div>
+        <div class="conf-row"><input type="checkbox" id="c4"><label for="c4">Të gjitha informacionet janë të sakta dhe të plota.</label></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-ttl"><span class="sec-n">§6</span> Ndryshimi i Punëdhënësit pas Vizës</div>
+      <div class="warn-box">⚠️ Nëse ndryshon punëdhënësin pas vizës: njofto menjëherë me shkrim + paguaj <b>400€</b> shtesë.</div>
+    </div>
+    <div class="sec"><div class="sec-ttl"><span class="sec-n">§7</span> Vonesat nga Institucionet Gjermane</div><p>SION CONSULTING nuk mban përgjegjësi për vonesat nga institucionet gjermane. Paraqet konfirmim me shkrim për çdo aplikim.</p></div>
+    <div class="sec"><div class="sec-ttl"><span class="sec-n">§8</span> Forcë Madhore</div><p>Asnjëra palë nuk mban përgjegjësi për ngjarje jashtë kontrollit (katastrofa, pandemi, vendime qeveritare).</p></div>
+    <div class="sec"><div class="sec-ttl"><span class="sec-n">§9</span> Konfidencialiteti</div><p>Të dhënat personale ruhen me konfidencialitet të plotë dhe përdoren vetëm për qëllimet e kësaj marrëveshjeje.</p></div>
+    <div class="sec"><div class="sec-ttl"><span class="sec-n">§10</span> Ndryshime të Marrëveshjes</div><p>Çdo ndryshim është i vlefshëm vetëm me shkrim dhe nënshkrim nga të dyja palët.</p></div>
+    <div class="sec"><div class="sec-ttl"><span class="sec-n">§11</span> Ligji dhe Mosmarrëveshjet</div><p>Zbatohet legjislacioni shqiptar. Mosmarrëveshjet i dërgohen Gjykatës së Shkallës së Parë në Shqipëri.</p></div>
+    <div class="sec">
+      <div class="sec-ttl"><span class="sec-n">§12</span> Komunikim</div>
+      <div class="info-box" style="font-size:11px;">📬 Komunikimet dërgohen me email ose WhatsApp, brenda 24 orësh.<br><b>SION CONSULTING:</b> info@sionconsulting.de | +4915209511259<br><b>Klienti:</b> <span id="cEmail2">——————————</span> | <span id="cPhone2">——————————</span></div>
+    </div>
+
+    <div class="sig-sec">
+      <div class="sec-ttl" style="margin-bottom:13px;"><span class="sec-n">§13</span> Nënshkrimet</div>
+      <p style="font-size:11.5px;margin-bottom:16px;">Duke nënshkruar, të dyja palët konfirmojnë se kanë lexuar dhe pranuar plotësisht të gjitha kushtet.</p>
+      <div class="sig-grid">
+        <div>
+          <div class="sig-lbl">Ofruesi i Shërbimit</div>
+          <div class="sig-name">SION CONSULTING</div>
+          <div class="sig-det">Përfaqësuesi: Behar Nela<br>Tel: +4917672664625<br>Email: info@sionconsulting.de<br>Tiranë, Shqipëri</div>
+          <div class="sig-img-wrap"><img src="data:image/png;base64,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" class="sig-img" alt="Nënshkrim dhe Vulë"/></div>
+          <div class="sig-line">Nënshkrimi &amp; Vula</div>
+        </div>
+        <div>
+          <div class="sig-lbl">Klienti</div>
+          <div class="sig-name" id="sigName">——————————</div>
+          <div class="sig-det">Tel: <span id="sigPhone">——————————</span><br>Email: <span id="sigEmail">——————————</span><br>Adresa: <span id="sigAddr">——————————</span><br>Data: ___________________</div>
+          <div class="sig-spacer"></div>
+          <div class="sig-line">Nënshkrimi i Klientit</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="doc-ftr">
+      SION CONSULTING · Nr. NIPT M32405002D · Rruga Jordan Misja Nr.11, Kati 10, Shkalla C, Tiranë<br>
+      info@sionconsulting.de · +4915209511259 · +4917672664625<br>
+      <em>Konfidencial — i vlefshëm vetëm me nënshkrim të të dyja palëve.</em>
+    </div>
+
+  </div></div></div>
+
+<!-- TAB BAR -->
+<div class="tabs">
+  <button class="tab on" id="tChat" onclick="tab('chat')"><span class="tab-icon">💬</span><span>Agjent</span></button>
+  <button class="tab" id="tCtr" onclick="tab('ctr')"><span class="tab-icon">📄</span><span>Kontrata</span></button>
+</div>
+
+<script>
+// ── State ──────────────────────────────────
+let KEY='', PB64=null, PMIME=null, PNAME=null, SVC=null, HIST=[];
+
+const SYS=`Ti je agjenti i gjenerimit të kontratave për SION CONSULTING, kompani rekrutimi me bazë në Tiranë, Shqipëri.
+
+HAPI 1 — NXJERRJA:
+Kur merr imazh/PDF pasaporte nxirr: emrin e plotë, datëlindjen, nr. pasaportës, kombësinë.
+Pastaj kërko nga përdoruesi: adresën, numrin e telefonit dhe shërbimin.
+
+HAPI 2 — KONFIRMIMI:
+Trego listë të qartë me të gjitha të dhënat dhe pyet "Është korrekte?"
+
+HAPI 3 — PLOTËSIMI:
+Kur konfirmohet me "po" ose "yes" ose "ok" ose "saktë", shkruaj bllokun FILL.
+
+Shërbimet (njeh këto variante):
+1 = Punësim Pakualifikuar (1500€) — "punesim","1","pakualifikuar","punesim 26"
+2 = Sezonal 8-mujor (1500€) — "sezonal","2"
+3 = Ndërrim Pune — "nderrim","3"
+4 = Aufenthalt/Lejeqëndrim (150€) — "aufenthalt","4"
+5 = Konvertim Patente (100€) — "patente","5"
+6 = Plotësim Dok. Ambasadë (350€) — "ambasade","dokumente","6"
+7 = Bashkim Familjar (400€) — "bashkim","7"
+
+Email i klientit GJITHMONË: emri.mbiemri@vartexmail.com (shkronja të vogla, pa hapësira).
+
+Kur konfirmohet shkruaj SAKTËSISHT (asgjë para ose pas bllokut):
+<FILL>
+firstName=
+lastName=
+dob=
+passportNumber=
+address=
+phone=
+service=
+</FILL>
+
+Komunikim i shkurtër dhe profesional në shqip.`;
+
+// ── Tabs ───────────────────────────────────
+function tab(t){
+  document.getElementById('chatScr').classList.toggle('on',t==='chat');
+  document.getElementById('ctrScr').classList.toggle('on',t==='ctr');
+  document.getElementById('tChat').classList.toggle('on',t==='chat');
+  document.getElementById('tCtr').classList.toggle('on',t==='ctr');
+}
+
+// ── API Key ────────────────────────────────
+function saveKey(){
+  const v=document.getElementById('keyInp').value.trim();
+  if(!v.startsWith('sk-ant-')){
+    document.getElementById('keyBar').style.borderColor='#ff5f5f';
+    setTimeout(()=>document.getElementById('keyBar').style.borderColor='',2000);
+    return;
+  }
+  KEY=v;
+  try{localStorage.setItem('sc_k',v);}catch(e){}
+  document.getElementById('keyBar').style.display='none';
+  addMsg('a','✅ <b>API key u ruajt përgjithmonë.</b> Tani ngarkoni pasaportën ose shkruani të dhënat.');
+}
+
+function loadKey(){
+  try{const s=localStorage.getItem('sc_k');if(s&&s.startsWith('sk-ant-')){KEY=s;document.getElementById('keyBar').style.display='none';return true;}}catch(e){}
+  return false;
+}
+
+// ── File upload ────────────────────────────
+function onFile(e){const f=e.target.files[0];if(f)loadFile(f);}
+
+function loadFile(file){
+  PNAME=file.name; PMIME=file.type||'image/jpeg';
+  if(file.type.startsWith('image/')){
+    const r=new FileReader();
+    r.onload=ev=>{
+      const img=new Image();
+      img.onload=()=>{
+        const MAX=1400,c=document.createElement('canvas');
+        let w=img.width,h=img.height;
+        if(w>MAX){h=Math.round(h*MAX/w);w=MAX;}
+        c.width=w;c.height=h;
+        c.getContext('2d').drawImage(img,0,0,w,h);
+        const out=c.toDataURL('image/jpeg',.88);
+        PB64=out.split(',')[1]; PMIME='image/jpeg';
+        const el=document.getElementById('upIcon');
+        const t=document.createElement('img');
+        t.src=out;t.className='up-thumb';
+        if(el)el.replaceWith(t);
+        document.getElementById('upTxt').innerHTML=`<b>${file.name}</b><em>Ngarkuar ✓</em>`;
+        document.getElementById('upZone').style.borderColor='var(--CA)';
+      };
+      img.src=ev.target.result;
+    };
+    r.readAsDataURL(file);
+  } else {
+    const r=new FileReader();
+    r.onload=ev=>{
+      PB64=ev.target.result.split(',')[1];
+      document.getElementById('upIcon').textContent='📄';
+      document.getElementById('upTxt').innerHTML=`<b>${file.name}</b><em>Ngarkuar ✓</em>`;
+      document.getElementById('upZone').style.borderColor='var(--CA)';
+    };
+    r.readAsDataURL(file);
+  }
+}
+
+// drag & drop
+const uz=document.getElementById('upZone');
+uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag');});
+uz.addEventListener('dragleave',()=>uz.classList.remove('drag'));
+uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('drag');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
+
+// ── Send ───────────────────────────────────
+async function send(){
+  const inp=document.getElementById('inp');
+  const txt=inp.value.trim();
+  if(!KEY){addMsg('a','⚠️ Vendosni API key-in së pari.');return;}
+  if(!txt&&!PB64){addMsg('a','💬 Ngarkoni pasaportën ose shkruani të dhënat.');return;}
+
+  const uc=[];
+  let dh=txt;
+
+  if(PB64){
+    if(PMIME==='application/pdf'){
+      uc.push({type:'document',source:{type:'base64',media_type:'application/pdf',data:PB64}});
+    } else {
+      uc.push({type:'image',source:{type:'base64',media_type:PMIME,data:PB64}});
+    }
+    dh=(txt||'Nxirrni të dhënat nga ky dokument.')+
+       `<div class="pthumb"><img src="data:${PMIME};base64,${PB64}" onerror="this.style.display='none'"/><div class="pthumb-info"><span>${PNAME}</span>Dokument i ngarkuar</div></div>`;
+    uc.push({type:'text',text:txt||'Nxirrni të dhënat nga ky dokument dhe ndihmoni të plotësohet kontrata.'});
+    PB64=null; resetUp();
+  } else {
+    uc.push({type:'text',text:txt});
+  }
+
+  addMsg('u',dh);
+  inp.value='';inp.style.height='';
+
+  // Build history message
+  const hmsg = uc.length===1&&uc[0].type==='text'
+    ? {role:'user',content:txt}
+    : {role:'user',content:uc};
+  HIST.push(hmsg);
+
+  const tid=addTyping();
+  document.getElementById('sendBtn').disabled=true;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':KEY,'anthropic-version':'2023-06-01'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1500,system:SYS,messages:HIST})
+    });
+    const raw=await res.text();
+    removeTyping(tid);
+    document.getElementById('sendBtn').disabled=false;
+    let data;
+    try{data=JSON.parse(raw);}catch(e){throw new Error('Përgjigje e pavlefshme nga serveri.');}
+    if(data.error)throw new Error(data.error.message+' ['+data.error.type+']');
+    if(!data.content)throw new Error('Nuk u mor përgjigje.');
+
+    const reply=data.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+    const fm=reply.match(/<FILL>([\s\S]*?)<\/FILL>/);
+    const disp=reply.replace(/<FILL>[\s\S]*?<\/FILL>/g,'').trim();
+
+    if(fm){
+      const d=parseFill(fm[1]);
+      fillContract(d);
+      const sn=parseInt(d.service);
+      if(sn>=1&&sn<=7)pickSvc(sn);
+      addMsg('a',disp+`<button class="ready-btn" onclick="tab('ctr')">✅ Kontrata u plotësua — Shiko →</button>`);
+    } else {
+      addMsg('a',disp);
+    }
+    HIST.push({role:'assistant',content:reply});
+
+  }catch(err){
+    removeTyping(tid);
+    document.getElementById('sendBtn').disabled=false;
+    addMsg('a',`❌ Gabim: ${err.message}`);
+  }
+}
+
+function parseFill(b){
+  const o={};
+  b.trim().split('\n').forEach(l=>{const[k,...v]=l.split('=');if(k&&v.length)o[k.trim()]=v.join('=').trim();});
+  return o;
+}
+
+// ── Fill contract ──────────────────────────
+function fillContract(d){
+  const fn=(d.firstName||'').toLowerCase().trim();
+  const ln=(d.lastName||'').toLowerCase().trim();
+  const email=fn&&ln?`${fn}.${ln}@vartexmail.com`:'——————————';
+  const full=[d.firstName,d.lastName].filter(Boolean).join(' ')||'——————————';
+
+  s('cName',full);s('sigName',full);
+  s('cAddr',d.address||'——————————');
+  s('cPhone',d.phone||'——————————');
+  s('cEmail',email);
+  s('cDob',d.dob||'——————————');
+  s('cPass',d.passportNumber||'——————————');
+  s('sigPhone',d.phone||'——————————');
+  s('sigEmail',email);
+  s('sigAddr',d.address||'——————————');
+  s('cEmail2',email);
+  s('cPhone2',d.phone||'——————————');
+
+  const t=new Date(),st=new Date(t),en=new Date(t);
+  st.setDate(st.getDate()+3);en.setDate(en.getDate()+3);en.setFullYear(en.getFullYear()+1);
+  s('cDate',fmt(t)+', Tiranë');s('cStart',fmt(st));s('cEnd',fmt(en));
+}
+
+function s(id,v){const e=document.getElementById(id);if(e)e.textContent=v;}
+function fmt(d){return d.toLocaleDateString('sq-AL',{day:'2-digit',month:'2-digit',year:'numeric'});}
+
+// ── Service picker ─────────────────────────
+function pickSvc(n){
+  if(SVC){const p=document.getElementById('s'+SVC);if(p)p.classList.remove('on');}
+  if(SVC===n){SVC=null;return;}
+  const el=document.getElementById('s'+n);
+  if(el){el.classList.add('on');SVC=n;}
+}
+
+// ── PDF download ───────────────────────────
+function dlPDF(){
+  const btn=document.getElementById('pdfBtn');
+  btn.textContent='⏳ Duke gjeneruar...';
+  btn.disabled=true;
+  document.querySelectorAll('.svc-opt:not(.on)').forEach(e=>e.style.display='none');
+  document.querySelectorAll('.conf-row input').forEach(e=>e.style.visibility='hidden');
+  const nm=document.getElementById('cName').textContent||'Kontrate';
+  const fn='Sion_'+nm.replace(/\s+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.pdf';
+  html2pdf().set({
+    margin:[8,8,8,8],filename:fn,
+    image:{type:'jpeg',quality:.97},
+    html2canvas:{scale:2,useCORS:true},
+    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
+  }).from(document.getElementById('contractPage')).save().then(()=>{
+    document.querySelectorAll('.svc-opt').forEach(e=>e.style.display='');
+    document.querySelectorAll('.conf-row input').forEach(e=>e.style.visibility='');
+    btn.textContent='⬇ Shkarko PDF';btn.disabled=false;
+  }).catch(err=>{
+    document.querySelectorAll('.svc-opt').forEach(e=>e.style.display='');
+    document.querySelectorAll('.conf-row input').forEach(e=>e.style.visibility='');
+    btn.textContent='⬇ Shkarko PDF';btn.disabled=false;
+    addMsg('a','❌ PDF gabim: '+err.message);tab('chat');
+  });
+}
+
+// ── UI helpers ─────────────────────────────
+function addMsg(role,html){
+  const m=document.getElementById('msgs');
+  const d=document.createElement('div');
+  d.className='msg '+(role==='a'?'a':'u');
+  d.innerHTML=`<div class="av">${role==='a'?'SC':'B'}</div><div class="bbl">${fmt2(html)}</div>`;
+  m.appendChild(d);m.scrollTop=m.scrollHeight;
+}
+
+function fmt2(t){
+  if(/<[a-z][\s\S]*>/i.test(t))return t;
+  return t.replace(/\*\*(.*?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+}
+
+function addTyping(){
+  const m=document.getElementById('msgs');
+  const id='t'+Date.now();
+  const d=document.createElement('div');
+  d.className='msg a';d.id=id;
+  d.innerHTML=`<div class="av">SC</div><div class="bbl"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  m.appendChild(d);m.scrollTop=m.scrollHeight;return id;
+}
+function removeTyping(id){const e=document.getElementById(id);if(e)e.remove();}
+
+function resetUp(){
+  document.getElementById('upZone').innerHTML=`
+    <input type="file" accept="image/*,.pdf" onchange="onFile(event)"/>
+    <div class="up-icon" id="upIcon">🪪</div>
+    <div class="up-txt" id="upTxt"><b>Ngarkoni Pasaportën / ID</b><em>JPG, PNG ose PDF</em></div>`;
+  document.getElementById('upZone').style.borderColor='';
+  const uz=document.getElementById('upZone');
+  uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag');});
+  uz.addEventListener('dragleave',()=>uz.classList.remove('drag'));
+  uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('drag');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
+}
+
+function onKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}
+function resize(el){el.style.height='';el.style.height=Math.min(el.scrollHeight,90)+'px';}
+
+// ── Init ───────────────────────────────────
+window.addEventListener('DOMContentLoaded',()=>{
+  const t=new Date(),st=new Date(t),en=new Date(t);
+  st.setDate(st.getDate()+3);en.setDate(en.getDate()+3);en.setFullYear(en.getFullYear()+1);
+  s('cDate',fmt(t)+', Tiranë');s('cStart',fmt(st));s('cEnd',fmt(en));
+  if(loadKey()){
+    addMsg('a','✅ <b>Mirësevini!</b> API key është aktiv. Ngarkoni pasaportën ose shkruani të dhënat.');
+  }
+});
+</script>
+</body>
+</html>
